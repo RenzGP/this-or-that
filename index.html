@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Well Do You Know Me?</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose:    #e8546a;
+    --rose-dk: #c03050;
+    --blush:   #fce8ec;
+    --cream:   #fff8f4;
+    --ink:     #2b1a1f;
+    --muted:   #9e7b84;
+    --correct: #3db87a;
+    --wrong:   #e8546a;
+    --card-w:  520px;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    padding: 24px;
+    overflow-x: hidden;
+  }
+
+  /* ── subtle background pattern ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(232,84,106,.08) 0%, transparent 55%),
+      radial-gradient(circle at 82% 78%, rgba(232,84,106,.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── floating hearts bg ── */
+  .hearts-bg {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0;
+    overflow: hidden;
+  }
+  .heart-p {
+    position: absolute;
+    font-size: 1.1rem;
+    opacity: 0;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: .18; }
+    90%  { opacity: .10; }
+    100% { transform: translateY(-110vh) rotate(30deg); opacity: 0; }
+  }
+
+  /* ── card ── */
+  #app {
+    position: relative; z-index: 1;
+    width: 100%; max-width: var(--card-w);
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 28px;
+    padding: 48px 44px 44px;
+    box-shadow:
+      0 4px 6px rgba(43,26,31,.04),
+      0 24px 56px rgba(43,26,31,.10),
+      0 0 0 1px rgba(232,84,106,.06);
+    position: relative;
+    overflow: hidden;
+    animation: slideIn .45s cubic-bezier(.22,1,.36,1) both;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--rose), var(--rose-dk), var(--rose));
+    border-radius: 28px 28px 0 0;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(28px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ── intro ── */
+  .intro-icon {
+    font-size: 3.2rem;
+    text-align: center;
+    margin-bottom: 18px;
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.12); }
+  }
+  .card h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .card .subtitle {
+    font-size: .95rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 36px;
+  }
+
+  .btn-primary {
+    display: block; width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--rose), var(--rose-dk));
+    color: #fff;
+    border: none; border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 500;
+    cursor: pointer;
+    transition: transform .18s, box-shadow .18s;
+    box-shadow: 0 6px 20px rgba(232,84,106,.35);
+    letter-spacing: .02em;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(232,84,106,.45);
+  }
+  .btn-primary:active { transform: scale(.98); }
+
+  /* ── progress ── */
+  .progress-wrap {
+    margin-bottom: 30px;
+  }
+  .progress-label {
+    display: none;
+  }
+  .progress-bar {
+    height: 5px; background: var(--blush);
+    border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--rose), var(--rose-dk));
+    border-radius: 99px;
+    transition: width .5s cubic-bezier(.22,1,.36,1);
+  }
+
+  /* ── question ── */
+  .q-number { display: none; }
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; font-weight: 400;
+    line-height: 1.4; margin-bottom: 32px;
+    color: var(--ink);
+  }
+
+  /* ── options ── */
+  .options { display: grid; gap: 12px; }
+  .options.two-col { grid-template-columns: 1fr 1fr; }
+
+  .opt-btn {
+    padding: 15px 18px;
+    border: 2px solid rgba(43,26,31,.08);
+    border-radius: 14px;
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: .98rem; font-weight: 400;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: center;
+    transition: border-color .18s, background .18s, transform .18s, box-shadow .18s;
+    position: relative; overflow: hidden;
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--rose);
+    background: var(--blush);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(232,84,106,.14);
+  }
+  .opt-btn:disabled { cursor: default; }
+
+  .opt-btn.correct {
+    background: #e8f8f0; border-color: var(--correct);
+    color: #1a6b46; font-weight: 500;
+    animation: popIn .3s cubic-bezier(.22,1,.36,1);
+  }
+  .opt-btn.wrong {
+    background: #fde8ec; border-color: var(--wrong);
+    color: var(--rose-dk); font-weight: 500;
+    animation: shake .4s ease;
+  }
+  .opt-btn.reveal-correct {
+    background: #e8f8f0; border-color: var(--correct);
+    color: #1a6b46; font-weight: 500;
+  }
+  @keyframes popIn {
+    0%   { transform: scale(.95); }
+    60%  { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-6px); }
+    40%     { transform: translateX(6px); }
+    60%     { transform: translateX(-4px); }
+    80%     { transform: translateX(4px); }
+  }
+
+  /* ── feedback ── */
+  .feedback {
+    margin-top: 22px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: .92rem;
+    font-weight: 500;
+    text-align: center;
+    opacity: 0; transition: opacity .3s;
+  }
+  .feedback.show { opacity: 1; }
+  .feedback.good { background: #e8f8f0; color: #1a6b46; }
+  .feedback.bad  { background: #fde8ec; color: var(--rose-dk); }
+
+  .next-btn { display: none; }
+
+  .auto-bar-wrap {
+    margin-top: 16px;
+    height: 3px; background: var(--blush);
+    border-radius: 99px; overflow: hidden;
+    opacity: 0; transition: opacity .2s;
+  }
+  .auto-bar-wrap.show { opacity: 1; }
+  .auto-bar-fill {
+    height: 100%;
+    background: var(--ink);
+    border-radius: 99px;
+    width: 0%;
+    transition: width .8s linear;
+  }
+
+  /* ── score ── */
+  .score-ring {
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 28px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: conic-gradient(var(--rose) var(--pct), var(--blush) 0);
+    box-shadow: 0 8px 24px rgba(232,84,106,.25);
+    position: relative;
+  }
+  .score-ring::after {
+    content: '';
+    position: absolute; inset: 12px;
+    background: #fff; border-radius: 50%;
+  }
+  .score-num {
+    position: relative; z-index: 1;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.9rem; font-weight: 700;
+    color: var(--ink);
+  }
+  .score-label {
+    text-align: center; font-size: .85rem;
+    color: var(--muted); margin-bottom: 32px;
+  }
+
+  /* ── final question (proposal) ── */
+  .proposal-icon {
+    font-size: 4rem; text-align: center;
+    margin-bottom: 16px;
+    animation: heartBeat 1.3s ease-in-out infinite;
+  }
+  @keyframes heartBeat {
+    0%,100% { transform: scale(1); }
+    14%     { transform: scale(1.18); }
+    28%     { transform: scale(1); }
+    42%     { transform: scale(1.12); }
+    70%     { transform: scale(1); }
+  }
+  .proposal-q {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem; font-weight: 400;
+    text-align: center; line-height: 1.3;
+    margin-bottom: 10px;
+  }
+  .proposal-sub {
+    font-size: .88rem; color: var(--muted);
+    text-align: center; margin-bottom: 36px;
+  }
+  .proposal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .btn-yes {
+    padding: 18px;
+    background: linear-gradient(135deg, var(--rose), var(--rose-dk));
+    color: #fff; border: none; border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.05rem; font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(232,84,106,.35);
+    transition: transform .18s, box-shadow .18s;
+  }
+  .btn-yes:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(232,84,106,.5); }
+  .btn-no {
+    padding: 18px;
+    background: var(--cream); color: var(--muted);
+    border: 2px solid rgba(43,26,31,.09); border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.05rem; font-weight: 400;
+    cursor: pointer;
+    transition: all .18s;
+    position: relative;
+  }
+  .btn-no:hover { border-color: var(--muted); color: var(--ink); }
+
+  /* ── celebration ── */
+  .celebration { text-align: center; }
+  .cel-icon {
+    font-size: 3.5rem;
+    display: block; margin-bottom: 18px;
+    animation: spinBounce .6s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes spinBounce {
+    0%   { transform: scale(0) rotate(-20deg); }
+    70%  { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .cel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; margin-bottom: 10px; color: var(--rose);
+  }
+  .cel-msg { font-size: 1rem; color: var(--muted); line-height: 1.6; margin-bottom: 8px; }
+  .cel-score { font-size: .88rem; color: var(--muted); margin-top: 18px; }
+
+  .maybe-msg {
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; color: var(--muted);
+    line-height: 1.6; margin: 12px 0 24px;
+  }
+
+  /* ── confetti canvas ── */
+  #confetti-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 999;
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 36px 24px 32px; }
+    .card h1 { font-size: 1.65rem; }
+    .q-text { font-size: 1.2rem; }
+    .options.two-col { grid-template-columns: 1fr; }
+    .proposal-btns { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating hearts background -->
+<div class="hearts-bg" id="heartsBg"></div>
+<canvas id="confetti-canvas"></canvas>
+
+<div id="app"></div>
+
+<script>
+const QUESTIONS = [
+  {
+    "question": "What is my favorite snack?",
+    "options": ["Coffee ☕", "Ice Cream 🍦", "Chips 🍟", "Cookies 🍪"],
+    "answer": "Ice Cream 🍦"
+  },
+  {
+    "question": "If I could choose between Pizza or Burger, which would I pick?",
+    "options": ["Pizza 🍕", "Burger 🍔"],
+    "answer": "Burger 🍔"
+  },
+  {
+    "question": "Do I prefer Breakfast or Dinner?",
+    "options": ["Breakfast 🍳", "Dinner 🍽️"],
+    "answer": "Dinner 🍽️"
+  },
+  {
+    "question": "Which would I choose: Steak or Sushi?",
+    "options": ["Steak 🥩", "Sushi 🍣"],
+    "answer": "Sushi 🍣"
+  },
+  {
+    "question": "If I had to pick a superhero universe, Marvel or DC?",
+    "options": ["Marvel 🦸", "DC 🦇"],
+    "answer": "Marvel 🦸"
+  },
+  {
+    "question": "Would I rather go to the Beach or Mountains?",
+    "options": ["Beach 🏖️", "Mountains ⛰️"],
+    "answer": "Beach 🏖️"
+  },
+  {
+    "question": "Do I like Cats or Dogs more?",
+    "options": ["Cats 🐱", "Dogs 🐶"],
+    "answer": "Cats 🐱"
+  },
+  {
+    "question": "Sweet or Salty — which do I prefer?",
+    "options": ["Sweet 🍫", "Salty 🥨"],
+    "answer": "Sweet 🍫"
+  },
+  {
+    "question": "Would I rather wake up in the Morning or stay up at Night?",
+    "options": ["Morning 🌅", "Night 🌙"],
+    "answer": "Night 🌙"
+  },
+  {
+    "question": "Do I prefer a Call or a Text?",
+    "options": ["Call 📞", "Text 💬"],
+    "answer": "Text 💬"
+  },
+  {
+    "question": "If it is a choice between Rain or Sunshine, which do I like?",
+    "options": ["Rain 🌧️", "Sunshine ☀️"],
+    "answer": "Sunshine ☀️"
+  }
+];
+
+// ── state ──────────────────────────────────────────────────────────────────
+let state = 'intro'; // intro | quiz | score | proposal | yes | no
+let current = 0;
+let score = 0;
+let answered = false;
+let noMoveCount = 0;
+
+// ── helpers ────────────────────────────────────────────────────────────────
+const app = document.getElementById('app');
+
+function render() {
+  app.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  if      (state === 'intro')    buildIntro(card);
+  else if (state === 'quiz')     buildQuiz(card);
+  else if (state === 'score')    buildScore(card);
+  else if (state === 'proposal') buildProposal(card);
+  else if (state === 'yes')      buildYes(card);
+  else if (state === 'no')       buildNo(card);
+
+  app.appendChild(card);
+}
+
+// ── intro ──────────────────────────────────────────────────────────────────
+function buildIntro(card) {
+  card.innerHTML = `
+    <div class="intro-icon">💖</div>
+    <h1>How Well Do You Know Me?</h1>
+    <p class="subtitle">
+      Let&rsquo;s see how well you really know me&hellip;<br>
+      choose wisely!
+    </p>
+    <button class="btn-primary" id="startBtn">Start the Quiz &rarr;</button>
+  `;
+  card.querySelector('#startBtn').addEventListener('click', () => {
+    state = 'quiz'; current = 0; score = 0;
+    render();
+  });
+}
+
+// ── quiz ───────────────────────────────────────────────────────────────────
+function buildQuiz(card) {
+  answered = false;
+  const q = QUESTIONS[current];
+  const total = QUESTIONS.length;
+  const pct = Math.round((current / total) * 100);
+
+  const isTwoCol = q.options.length === 2;
+
+  card.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Progress</span>
+        <span>${current + 1} of ${total}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+    </div>
+    <div class="q-number">Question ${current + 1}</div>
+    <div class="q-text">${q.question}</div>
+    <div class="options ${isTwoCol ? 'two-col' : ''}" id="opts"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="auto-bar-wrap" id="autoBar">
+      <div class="auto-bar-fill" id="autoFill"></div>
+    </div>
+    <button class="next-btn" id="nextBtn">placeholder</button>
+  `;
+
+  const optsEl = card.querySelector('#opts');
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => handleAnswer(btn, opt, q.answer));
+    optsEl.appendChild(btn);
+  });
+
+  card.querySelector('#nextBtn').addEventListener('click', () => {
+    current++;
+    if (current >= QUESTIONS.length) { state = 'score'; }
+    render();
+  });
+}
+
+function handleAnswer(btn, chosen, correct) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.opt-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const isCorrect = chosen === correct;
+  if (isCorrect) score++;
+
+  btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+  if (!isCorrect) {
+    allBtns.forEach(b => {
+      if (b.textContent === correct) b.classList.add('reveal-correct');
+    });
+  }
+
+  const fb = document.getElementById('fb');
+  fb.textContent = isCorrect
+    ? '✓ Correct! You know me well.'
+    : `✗ Not quite. The answer was: ${correct}`;
+  fb.className = 'feedback show ' + (isCorrect ? 'good' : 'bad');
+
+  // Auto-next with animated bar
+  const autoBar  = document.getElementById('autoBar');
+  const autoFill = document.getElementById('autoFill');
+  autoBar.classList.add('show');
+  setTimeout(() => { autoFill.style.width = '100%'; }, 50);
+  setTimeout(() => {
+    current++;
+    if (current >= QUESTIONS.length) { state = 'proposal'; }
+    render();
+  }, 950);
+}
+
+// ── score ──────────────────────────────────────────────────────────────────
+function buildScore(card) {
+  const total = QUESTIONS.length;
+  const pct = Math.round((score / total) * 100);
+  const deg = (pct / 100 * 360).toFixed(1);
+
+  let msg, emoji;
+  if (pct === 100)      { msg = 'Perfect score! You know everything about me.'; emoji = '🌟'; }
+  else if (pct >= 70)   { msg = 'Pretty impressive — you pay attention!'; emoji = '😊'; }
+  else if (pct >= 40)   { msg = 'Not bad, but there is more to learn about me.'; emoji = '🤔'; }
+  else                  { msg = 'Hmm, we should probably spend more time together.'; emoji = '😏'; }
+
+  card.innerHTML = `
+    <div class="score-ring" style="--pct:${deg}deg">
+      <span class="score-num">${score}<span style="font-size:1rem;color:var(--muted)">/${total}</span></span>
+    </div>
+    <div style="margin-bottom:28px;"></div>
+    <button class="btn-primary" id="proposalBtn">Continue &rarr;</button>
+  `;
+
+  card.querySelector('#proposalBtn').addEventListener('click', () => {
+    state = 'proposal'; render();
+  });
+}
+
+// ── proposal ───────────────────────────────────────────────────────────────
+function buildProposal(card) {
+  card.innerHTML = `
+    <div class="proposal-icon">❤️</div>
+    <div class="proposal-q">Do you want to be my girlfriend?</div>
+    <p class="proposal-sub">Think carefully before you answer.</p>
+    <div class="proposal-btns">
+      <button class="btn-yes" id="yesBtn">Yes ❤️</button>
+      <button class="btn-no"  id="noBtn">No</button>
+    </div>
+  `;
+
+  card.querySelector('#yesBtn').addEventListener('click', () => {
+    state = 'yes'; render(); launchConfetti();
+  });
+
+  // "No" button runs away
+  const noBtn = card.querySelector('#noBtn');
+  setupRunawayNo(noBtn, card);
+}
+
+function setupRunawayNo(noBtn, card) {
+  noBtn.addEventListener('mouseover', () => {
+    const cardRect = card.getBoundingClientRect();
+    const btnRect = noBtn.getBoundingClientRect();
+    const maxX = cardRect.width  - btnRect.width;
+    const maxY = cardRect.height - btnRect.height;
+    noBtn.style.position = 'absolute';
+    noBtn.style.left = (Math.random() * maxX) + 'px';
+    noBtn.style.top  = (Math.random() * maxY) + 'px';
+    noBtn.style.transition = 'left .2s, top .2s';
+  });
+  // Mobile: always run away
+  noBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const cardRect = card.getBoundingClientRect();
+    const btnRect = noBtn.getBoundingClientRect();
+    noBtn.style.position = 'absolute';
+    noBtn.style.left = (Math.random() * (cardRect.width  - btnRect.width))  + 'px';
+    noBtn.style.top  = (Math.random() * (cardRect.height - btnRect.height)) + 'px';
+    noBtn.style.transition = 'left .2s, top .2s';
+  }, { passive: false });
+}
+
+// ── yes ────────────────────────────────────────────────────────────────────
+function buildYes(card) {
+  card.innerHTML = `
+    <div class="celebration">
+      <span class="cel-icon">🎉</span>
+      <div class="cel-title">You made the right choice!</div>
+      <p class="cel-msg">
+        This just made me so happy. You and me — it is settled. 🥂
+      </p>
+      <p class="cel-score" style="margin-top:24px;color:var(--muted);font-size:.85rem;">
+        Score: ${score} / ${QUESTIONS.length} — and the most important answer: correct.
+      </p>
+    </div>
+  `;
+}
+
+// ── no ─────────────────────────────────────────────────────────────────────
+function buildNo(card) {
+  card.innerHTML = `
+    <div style="text-align:center;font-size:2.8rem;margin-bottom:14px;">🙂</div>
+    <div class="maybe-msg">
+      Hmm&hellip; maybe another adventure someday.
+    </div>
+    <p style="text-align:center;font-size:.88rem;color:var(--muted);margin-bottom:28px;">
+      Either way, thanks for playing along.
+    </p>
+    <button class="btn-primary" id="retryBtn">Try again &rarr;</button>
+  `;
+  card.querySelector('#retryBtn').addEventListener('click', () => {
+    state = 'intro'; noMoveCount = 0; render();
+  });
+}
+
+// ── confetti ───────────────────────────────────────────────────────────────
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const pieces = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    r: Math.random() * 8 + 4,
+    d: Math.random() * 80 + 40,
+    color: ['#e8546a','#fce8ec','#3db87a','#f5a623','#fff','#c03050'][Math.floor(Math.random()*6)],
+    tilt: Math.random() * 10 - 10,
+    tiltAngle: 0,
+    tiltSpeed: Math.random() * 0.1 + 0.05,
+  }));
+
+  let frame;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.beginPath();
+      ctx.lineWidth = p.r;
+      ctx.strokeStyle = p.color;
+      ctx.moveTo(p.x + p.tilt + p.r / 3, p.y);
+      ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+      ctx.stroke();
+      p.tiltAngle += p.tiltSpeed;
+      p.y += (Math.cos(p.d) + 3 + p.r / 2) * 0.8;
+      p.x += Math.sin(p.tiltAngle) * 1.5;
+      p.tilt = Math.sin(p.tiltAngle - p.d / 3) * 15;
+      if (p.y > canvas.height) {
+        p.y = -20; p.x = Math.random() * canvas.width;
+      }
+    });
+    frame = requestAnimationFrame(draw);
+  }
+  draw();
+  setTimeout(() => { cancelAnimationFrame(frame); ctx.clearRect(0,0,canvas.width,canvas.height); }, 5500);
+}
+
+// ── floating hearts ────────────────────────────────────────────────────────
+function initHearts() {
+  const bg = document.getElementById('heartsBg');
+  const HEARTS = ['♡','♡','♡','✦','·'];
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement('span');
+    el.className = 'heart-p';
+    el.textContent = HEARTS[Math.floor(Math.random() * HEARTS.length)];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.bottom = '-20px';
+    el.style.fontSize = (Math.random() * .8 + .6) + 'rem';
+    el.style.animationDuration = (Math.random() * 14 + 12) + 's';
+    el.style.animationDelay = (Math.random() * 14) + 's';
+    el.style.color = '#e8546a';
+    bg.appendChild(el);
+  }
+}
+
+initHearts();
+render();
+</script>
+</body>
+</html>
